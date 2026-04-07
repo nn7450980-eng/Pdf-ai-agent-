@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDF Chat AI — Smart Assistant</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 16px; }
+  .container { max-width: 620px; margin: 0 auto; }
+  h1 { text-align: center; color: white; padding: 20px 0 4px; font-size: 1.6rem; }
+  .subtitle { text-align: center; color: rgba(255,255,255,0.85); margin-bottom: 20px; font-size: 0.9rem; }
+
+  /* PAYMENT GATE */
+  #paymentGate { background: white; border-radius: 20px; padding: 30px 24px; text-align: center; box-shadow: 0 8px 32px rgba(0,0,0,0.2); }
+  .lock-icon { font-size: 3rem; margin-bottom: 10px; }
+  #paymentGate h2 { color: #1a1a2e; font-size: 1.4rem; margin-bottom: 8px; }
+  #paymentGate > p { color: #666; margin-bottom: 16px; font-size: 0.95rem; }
+  .price-badge { background: linear-gradient(135deg, #667eea, #764ba2); color: white; padding: 12px 32px; border-radius: 50px; font-size: 1.6rem; font-weight: bold; display: inline-block; margin-bottom: 8px; box-shadow: 0 4px 15px rgba(102,126,234,0.4); }
+  .price-sub { color: #999; font-size: 0.8rem; margin-bottom: 20px; }
+
+  /* DEMO SECTION */
+  .demo-section { background: #f8f9ff; border-radius: 14px; padding: 16px; margin: 16px 0; text-align: left; }
+  .demo-section h3 { color: #667eea; font-size: 0.9rem; margin-bottom: 12px; text-align: center; }
+  .demo-card { background: white; border-radius: 10px; padding: 12px; margin-bottom: 10px; border-left: 3px solid #667eea; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .demo-card:last-child { margin-bottom: 0; border-left-color: #764ba2; }
+  .demo-q { font-size: 0.8rem; color: #667eea; font-weight: bold; margin-bottom: 6px; }
+  .demo-a { font-size: 0.82rem; color: #444; line-height: 1.5; }
+  .demo-label { display: inline-block; background: #667eea; color: white; font-size: 0.65rem; padding: 2px 8px; border-radius: 10px; margin-bottom: 6px; }
+  .demo-label.purple { background: #764ba2; }
+
+  /* UPI BOX */
+  .upi-box { background: linear-gradient(135deg, #f8f9ff, #ede7f6); border: 2px dashed #667eea; border-radius: 14px; padding: 18px; margin: 16px 0; }
+  .upi-box p { color: #333; font-weight: bold; font-size: 0.95rem; margin-bottom: 6px; }
+  .upi-id { font-size: 1.3rem; color: #667eea; font-weight: bold; letter-spacing: 1px; margin: 8px 0; background: white; padding: 8px 16px; border-radius: 8px; display: inline-block; }
+  input[type="text"] { width: 100%; padding: 13px 16px; border: 2px solid #e0e0e0; border-radius: 10px; font-size: 0.95rem; margin: 8px 0; outline: none; transition: border 0.2s; }
+  input[type="text"]:focus { border-color: #667eea; }
+  .btn { background: linear-gradient(135deg, #667eea, #764ba2); color: white; border: none; padding: 14px 28px; border-radius: 50px; font-size: 1rem; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; box-shadow: 0 4px 15px rgba(102,126,234,0.35); }
+  .features { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 16px 0 0; }
+  .feature-tag { background: #f0f0ff; color: #667eea; font-size: 0.75rem; padding: 5px 12px; border-radius: 20px; border: 1px solid #667eea22; }
+
+  /* MAIN APP */
+  #mainApp { display: none; }
+  .card { background: white; border-radius: 20px; padding: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); margin-bottom: 14px; }
+  .upload-area { text-align: center; border: 2px dashed #667eea; border-radius: 14px; padding: 24px 16px; background: #f8f9ff; cursor: pointer; }
+  .upload-area p { color: #666; margin-bottom: 14px; font-size: 0.9rem; }
+  .upload-area input { display: none; }
+  .upload-label { background: linear-gradient(135deg, #667eea, #764ba2); color: white; padding: 12px 28px; border-radius: 50px; cursor: pointer; font-weight: bold; display: inline-block; }
+  #pdfStatus { margin-top: 12px; font-size: 0.9rem; color: #34a853; font-weight: bold; min-height: 20px; }
+
+  /* CHAT */
+  .chat-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .chat-header span { font-size: 1.5rem; }
+  .chat-header div h3 { font-size: 1rem; color: #1a1a2e; }
+  .chat-header div p { font-size: 0.78rem; color: #999; }
+  .online-dot { width: 8px; height: 8px; background: #34a853; border-radius: 50%; display: inline-block; margin-left: 6px; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  #messages { height: 380px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 4px 0; }
+  .msg { max-width: 88%; padding: 11px 15px; border-radius: 16px; font-size: 0.88rem; line-height: 1.55; }
+  .msg.user { background: linear-gradient(135deg, #667eea, #764ba2); color: white; align-self: flex-end; border-bottom-right-radius: 4px; }
+  .msg.ai { background: #f1f3f4; color: #222; align-self: flex-start; border-bottom-left-radius: 4px; }
+  .msg.system { background: #fff8e1; color: #856404; align-self: center; font-size: 0.78rem; text-align: center; padding: 7px 14px; border-radius: 20px; }
+  .msg.ai strong { color: #667eea; display: block; margin-bottom: 3px; font-size: 0.82rem; }
+  .loading-dots { display: none; align-self: flex-start; background: #f1f3f4; padding: 11px 18px; border-radius: 16px; border-bottom-left-radius: 4px; }
+  .loading-dots span { display: inline-block; width: 7px; height: 7px; background: #aaa; border-radius: 50%; margin: 0 2px; animation: bounce 1s infinite; }
+  .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px)} }
+  .chat-input { display: flex; gap: 8px; margin-top: 12px; }
+  .chat-input input { flex: 1; padding: 11px 16px; border: 2px solid #e0e0e0; border-radius: 50px; font-size: 0.9rem; outline: none; }
+  .chat-input input:focus { border-color: #667eea; }
+  .chat-input button { background: linear-gradient(135deg, #667eea, #764ba2); color: white; border: none; width: 46px; height: 46px; border-radius: 50%; font-size: 1.2rem; cursor: pointer; flex-shrink: 0; }
+
+  /* QUICK QUESTIONS */
+  .quick-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .quick-btn { background: #f0f0ff; color: #667eea; border: 1px solid #667eea33; padding: 6px 12px; border-radius: 20px; font-size: 0.75rem; cursor: pointer; }
+  .quick-btn:active { background: #667eea; color: white; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🤖 PDF Chat AI</h1>
+  <p class="subtitle">Koi bhi PDF upload karo — AI sab kuch explain karega!</p>
+
+  <!-- PAYMENT GATE -->
+  <div id="paymentGate">
+    <div class="lock-icon">🔐</div>
+    <h2>Premium AI Access Lo</h2>
+    <p>PDF upload karo, koi bhi sawaal poocho — AI detail mein samjhayega</p>
+    <div class="price-badge">₹999</div>
+    <p class="price-sub">Lifetime Access • Unlimited PDFs • 24/7 Available</p>
+
+    <!-- DEMO 1 & 2 -->
+    <div class="demo-section">
+      <h3>👀 Dekho AI Kaise Jawab Deta Hai — 2 Live Examples</h3>
+      
+      <div class="demo-card">
+        <span class="demo-label">📄 Demo 1 — Legal Document</span>
+        <div class="demo-q">❓ "Is contract mein rent kitna hai aur kab badhega?"</div>
+        <div class="demo-a">💡 <b>AI ka Jawab:</b><br>
+        ✅ <b>Current Rent:</b> ₹15,000 per month hai, jo har mahine ki 5 tarikh ko dena hoga.<br>
+        📈 <b>Increment:</b> Har 11 mahine baad 10% badhega — yani November 2025 se ₹16,500 ho jayega.<br>
+        ⚠️ <b>Late Fee:</b> Agar 5 din late hua to ₹500 penalty lagegi.<br>
+        <i style="color:#999;font-size:0.75rem">— Ye sab contract ke Page 3, Clause 4.2 mein likha hai</i></div>
+      </div>
+
+      <div class="demo-card">
+        <span class="demo-label purple">📊 Demo 2 — Business Report</span>
+        <div class="demo-q">❓ "Company ka profit kitna tha aur kya problem thi?"</div>
+        <div class="demo-a">💡 <b>AI ka Jawab:</b><br>
+        ✅ <b>Total Profit:</b> Q3 mein ₹42 lakh tha, jo pichle saal se 18% zyada hai.<br>
+        📉 <b>Main Problem:</b> Raw material cost 25% badh gayi — isse margin kam hua.<br>
+        🎯 <b>Solution Report Mein:</b> Company ne 3 naye suppliers se deal ki bat ki hai.<br>
+        <i style="color:#999;font-size:0.75rem">— Source: Annual Report Page 7-8</i></div>
+      </div>
+    </div>
+
+    <div class="upi-box">
+      <p>👇 UPI se Pay Karo</p>
+      <div class="upi-id"><9277148543@nyes<div>
+      <p style="font-size:0.8rem;color:#777;margin-top:6px">Payment ke baad screenshot WhatsApp karo: <b>+91-6393389492</b></p>
+    </div>
+
+    <p style="font-size:0.85rem;color:#666;margin-bottom:6px">Transaction ID / UTR Number daalo 👇</p>
+    <input type="text" id="txnInput" placeholder="e.g. 407123456789">
+    <button class="btn" onclick="verifyPayment()">✅ Verify & Unlock Karo</button>
+
+    <div class="features">
+      <span class="feature-tag">✅ Unlimited PDF</span>
+      <span class="feature-tag">✅ Hindi + English</span>
+      <span class="feature-tag">✅ Lifetime Access</span>
+      <span class="feature-tag">✅ Instant Unlock</span>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="mainApp">
+
+    <div class="card">
+      <div class="upload-area" onclick="document.getElementById('pdfFile').click()">
+        <p>📂 Apna PDF yahan upload karo<br><span style="font-size:0.8rem;color:#aaa">Contract, Report, Book, Resume — koi bhi!</span></p>
+        <label class="upload-label">📎 PDF Choose Karo</label>
+        <input type="file" id="pdfFile" accept=".pdf" onchange="loadPDF(this)">
+        <div id="pdfStatus"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="chat-header">
+        <span>🤖</span>
+        <div>
+          <h3>PDF AI Assistant <span class="online-dot"></span></h3>
+          <p>Koi bhi sawaal poocho — detail mein samjhaunga</p>
+        </div>
+      </div>
+
+      <div id="messages">
+        <div class="msg system">👋 PDF upload karo — phir koi bhi sawaal poocho!</div>
+      </div>
+      <div class="loading-dots" id="loadingDots">
+        <span></span><span></span><span></span>
+      </div>
+
+      <div class="quick-btns">
+        <button class="quick-btn" onclick="quickAsk('Is document ka summary do')">📋 Summary</button>
+        <button class="quick-btn" onclick="quickAsk('Main points kya hain?')">🎯 Main Points</button>
+        <button class="quick-btn" onclick="quickAsk('Important dates ya numbers batao')">📅 Dates/Numbers</button>
+        <button class="quick-btn" onclick="quickAsk('Koi risk ya warning hai?')">⚠️ Risks</button>
+      </div>
+
+      <div class="chat-input">
+        <input type="text" id="userInput" placeholder="Kuch bhi poocho is PDF ke baare mein..." onkeypress="if(event.key==='Enter')sendMessage()">
+        <button onclick="sendMessage()">➤</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+// ============================================
+// 🔑 APNI GROQ API KEY YAHAN DAALO
+// console.groq.com pe FREE mein milegi
+// ============================================
+const GROQ_API_KEY = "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";
+// ============================================
+
+let pdfText = '';
+let pdfName = '';
+const VALID_CODES = ['DEMO123'];
+
+function verifyPayment() {
+  const txn = document.getElementById('txnInput').value.trim();
+  if (!txn) { alert('Pehle Transaction ID daalo!'); return; }
+  const saved = JSON.parse(localStorage.getItem('validTxns') || '[]');
+  if ([...VALID_CODES, ...saved].includes(txn)) {
+    localStorage.setItem('pdf_unlocked', txn);
+    unlock();
+  } else {
+    alert('❌ ID match nahi hua!\n\nScreenshot bhejo WhatsApp pe: +91-6393389492\nHum verify karke unlock karenge.');
+  }
+}
+
+function unlock() {
+  document.getElementById('paymentGate').style.display = 'none';
+  document.getElementById('mainApp').style.display = 'block';
+}
+
+window.onload = () => { if (localStorage.getItem('pdf_unlocked')) unlock(); }
+
+async function loadPDF(input) {
+  const file = input.files[0];
+  if (!file) return;
+  pdfName = file.name;
+  document.getElementById('pdfStatus').textContent = '⏳ PDF load ho raha hai...';
+  const reader = new FileReader();
+  reader.onload = async function(e) {
+    try {
+      const pdf = await pdfjsLib.getDocument({ data: e.target.result }).promise;
+      pdfText = '';
+      for (let i = 1; i <= Math.min(pdf.numPages, 25); i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        pdfText += content.items.map(s => s.str).join(' ') + '\n';
+      }
+      document.getElementById('pdfStatus').textContent = `✅ "${file.name}" ready! (${pdf.numPages} pages)`;
+      addMessage('system', `📄 "${file.name}" upload ho gaya! Ab neeche koi bhi sawaal poocho 👇`);
+    } catch(err) {
+      document.getElementById('pdfStatus').textContent = '❌ Error! Dobara try karo.';
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function addMessage(type, text) {
+  const div = document.createElement('div');
+  div.className = `msg ${type}`;
+  if (type === 'ai') {
+    // Format AI response nicely
+    div.innerHTML = '<strong>🤖 AI Assistant</strong>' + text.replace(/\n/g, '<br>');
+  } else {
+    div.textContent = text;
+  }
+  const msgs = document.getElementById('messages');
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function quickAsk(q) {
+  document.getElementById('userInput').value = q;
+  sendMessage();
+}
+
+async function sendMessage() {
+  const input = document.getElementById('userInput');
+  const question = input.value.trim();
+  if (!question) return;
+  if (!pdfText) { addMessage('system', '⚠️ Pehle PDF upload karo!'); return; }
+
+  addMessage('user', question);
+  input.value = '';
+  document.getElementById('loadingDots').style.display = 'flex';
+
+  const contextText = pdfText.slice(0, 7000);
+
+  const systemPrompt = `Tu ek expert AI assistant hai jo PDF documents ko deeply analyze karke simple aur detailed jawab deta hai.
+
+PDF Document ka naam: "${pdfName}"
+
+PDF ka content:
+${contextText}
+
+Jawab dene ke rules:
+1. Hinglish mein jawab de (Hindi + English mix) — simple aur clear
+2. Har jawab mein EMOJIS use karo — reading easy hoti hai
+3. Important numbers, dates, amounts ko BOLD karo
+4. Points mein likho — paragraphs avoid karo
+5. Agar koi specific number/date hai to clearly mention karo
+6. Agar PDF mein information nahi hai to honestly bolo "Is PDF mein ye information nahi mili"
+7. Jawab ke end mein ek helpful tip ya related suggestion do
+8. Detailed rakho lekin unnecessary baat mat karo`;
+
+  try {
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${GROQ_API_KEY}`
+      },
+      body: JSON.stringify({
+        model: 'llama3-70b-8192',
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: question }
+        ],
+        max_tokens: 800,
+        temperature: 0.4
+      })
+    });
+    const data = await res.json();
+    const reply = data.choices?.[0]?.message?.content || 'Koi jawab nahi mila. Dobara try karo.';
+    document.getElementById('loadingDots').style.display = 'none';
+    addMessage('ai', reply);
+  } catch(err) {
+    document.getElementById('loadingDots').style.display = 'none';
+    addMessage('ai', '❌ Error aaya! Internet check karo ya thodi der baad try karo.');
+  }
+}
+</script>
+</body>
+</html>
